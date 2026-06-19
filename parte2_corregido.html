@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Juego de Memoria — Parte 2 corregida</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:540px;margin:40px auto;padding:0 16px;color:#222}
+  h1{font-size:1.4rem}
+  .fila{display:flex;gap:8px;margin-bottom:16px}
+  input{flex:1;padding:8px 10px;font-size:1rem;border:1px solid #bbb;border-radius:6px}
+  button{padding:8px 12px;font-size:1rem;cursor:pointer;border:1px solid #888;border-radius:6px;background:#f3f3f3}
+  #tablero{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px}
+  #tablero.bloqueado{pointer-events:none;opacity:.9}
+  .carta{aspect-ratio:1;display:flex;align-items:center;justify-content:center;
+    font-size:1.8rem;background:#2b3a42;color:#fff;border-radius:10px;cursor:pointer;user-select:none}
+  .carta.volteada{background:#e8eef0;color:#222}
+  .carta.encontrada{background:#cdebd7;color:#222;cursor:default}
+  #movimientos{color:#666;font-size:.9rem;margin-top:14px}
+  #mensaje{font-size:1.1rem;font-weight:600;margin-top:8px}
+</style>
+</head>
+<body>
+<h1>Juego de Memoria</h1>
+
+<div class="fila">
+  <input id="nombre" placeholder="Tu nombre...">
+  <button id="iniciar">Iniciar / Reiniciar</button>
+</div>
+
+<div id="tablero"></div>
+<p id="movimientos"></p>
+<p id="mensaje"></p>
+
+<script>
+  const EMOJIS = ['🍎', '🚀', '🐱', '🌵', '🎲', '🎧', '⚽', '🍕'];
+
+  // FIX: fuente única de verdad — todo el estado vive en un solo objeto
+  const state = {
+    cartas: [],
+    volteadas: [],
+    movimientos: 0,
+    nombre: '',
+    bloqueado: false,
+  };
+
+  const tablero = document.getElementById('tablero');
+
+  document.getElementById('iniciar').addEventListener('click', function () {
+    state.nombre = document.getElementById('nombre').value;
+    state.cartas = [];
+    EMOJIS.forEach(function (e) {
+      state.cartas.push({ emoji: e, encontrada: false, volteada: false });
+      state.cartas.push({ emoji: e, encontrada: false, volteada: false });
+    });
+    state.cartas.sort(function () { return Math.random() - 0.5; });
+    state.volteadas = [];
+    state.movimientos = 0;
+    state.bloqueado = false;
+    document.getElementById('mensaje').textContent = '';
+    render();
+  });
+
+  function render() {
+    // FIX: replaceChildren evita innerHTML; la UI se dibuja desde state
+    tablero.replaceChildren();
+    tablero.classList.toggle('bloqueado', state.bloqueado);
+
+    for (let i = 0; i < state.cartas.length; i++) {
+      const div = document.createElement('div');
+      div.className = 'carta';
+      div.dataset.indice = i;
+
+      if (state.cartas[i].encontrada) {
+        div.classList.add('encontrada');
+        div.textContent = state.cartas[i].emoji;
+      } else if (state.cartas[i].volteada) {
+        div.classList.add('volteada');
+        div.textContent = state.cartas[i].emoji;
+      } else {
+        div.textContent = '?';
+      }
+
+      // BUG: antes había addEventListener('click') en cada carta en cada render.
+      // FIX: delegación — un solo listener en el contenedor (ver abajo).
+      tablero.appendChild(div);
+    }
+
+    document.getElementById('movimientos').textContent = 'Movimientos: ' + state.movimientos;
+  }
+
+  // FIX: delegación de eventos — un listener, no uno por carta
+  tablero.addEventListener('click', function (evento) {
+    const div = evento.target.closest('.carta');
+    if (!div || !tablero.contains(div)) return;
+    voltearCarta(Number(div.dataset.indice));
+  });
+
+  function voltearCarta(i) {
+    // BUG: no había bloqueo del tablero; con clicks rápidos se volteaba una 3.ª carta
+    // o la misma carta dos veces (a === b) y se marcaba como pareja válida.
+    // FIX: bloqueo como estado + validaciones antes de voltear.
+    if (state.bloqueado) return;
+
+    const carta = state.cartas[i];
+    if (!carta || carta.encontrada || carta.volteada) return;
+    if (state.volteadas.includes(i)) return;
+
+    carta.volteada = true;
+    state.volteadas.push(i);
+    render();
+
+    if (state.volteadas.length < 2) return;
+
+    state.bloqueado = true;
+    state.movimientos++;
+    render();
+
+    const a = state.volteadas[0];
+    const b = state.volteadas[1];
+
+    // BUG: se comparaba leyendo divs[a].textContent del DOM, no el estado.
+    // FIX: la comparación usa state.cartas, fuente única de verdad.
+    if (state.cartas[a].emoji === state.cartas[b].emoji) {
+      state.cartas[a].encontrada = true;
+      state.cartas[b].encontrada = true;
+      state.volteadas = [];
+      state.bloqueado = false;
+      render();
+      revisarVictoria();
+    } else {
+      setTimeout(function () {
+        state.cartas[a].volteada = false;
+        state.cartas[b].volteada = false;
+        state.volteadas = [];
+        state.bloqueado = false;
+        render();
+      }, 800);
+    }
+  }
+
+  function revisarVictoria() {
+    const todasEncontradas = state.cartas.every(function (c) { return c.encontrada; });
+    if (todasEncontradas) {
+      // BUG: innerHTML con el nombre del jugador permitía XSS
+      // (ej. <img src=x onerror=alert(1)> en el input).
+      // FIX: textContent trata el nombre como texto plano, no como HTML.
+      document.getElementById('mensaje').textContent = '¡Ganaste, ' + state.nombre + '! 🎉';
+    }
+  }
+</script>
+</body>
+</html>

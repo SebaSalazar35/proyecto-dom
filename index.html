@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Juego de Memoria</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="cabecera">
+      <h1>Juego de Memoria</h1>
+      <p class="subtitulo">Encuentra todas las parejas. Presiona <kbd>R</kbd> para reiniciar.</p>
+    </header>
+
+    <section class="controles" aria-label="Controles del juego">
+      <label class="campo">
+        <span>Tu nombre</span>
+        <input id="nombre" type="text" placeholder="Ej: Ana" maxlength="30" autocomplete="name">
+      </label>
+
+      <label class="campo">
+        <span>Dificultad</span>
+        <select id="dificultad">
+          <option value="facil">Fácil (6 parejas)</option>
+          <option value="medio" selected>Medio (8 parejas)</option>
+          <option value="dificil">Difícil (10 parejas)</option>
+        </select>
+      </label>
+
+      <button id="reiniciar" type="button">Reiniciar juego</button>
+    </section>
+
+    <section class="estadisticas" aria-live="polite">
+      <p id="movimientos">Movimientos: 0</p>
+      <p id="cronometro">Tiempo: 0:00</p>
+      <p id="mejor">Mejor puntaje: —</p>
+    </section>
+
+    <div id="tablero" class="tablero" role="grid" aria-label="Tablero de cartas"></div>
+    <p id="mensaje" class="mensaje" aria-live="assertive"></p>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
